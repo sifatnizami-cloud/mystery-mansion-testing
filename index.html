@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mystery Mansion: The Lost Secret</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Atmospheric Vignette & Crosshair -->
+    <div id="vignette-overlay"></div>
+    <div id="crosshair" class="hidden">
+      <div class="crosshair-dot"></div>
+    </div>
+
+    <!-- Interaction Prompt -->
+    <div id="interaction-prompt" class="hidden">
+      <span class="key-badge">E</span>
+      <span id="interaction-label">Examine</span>
+    </div>
+
+    <!-- Pointer Lock Prompt -->
+    <div id="pointer-lock-hint" class="hidden">
+      Click anywhere on the screen to look &amp; move <span class="hint-sep">•</span> <kbd>ESC</kbd> Pause
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-top-left">
+        <div id="room-indicator">
+          <span class="hud-sub">CURRENT LOCATION</span>
+          <span id="current-room-name">Main Entrance</span>
+        </div>
+        <div id="mission-tracker">
+          <span class="hud-sub">CURRENT OBJECTIVE</span>
+          <p id="current-mission-text">Examine the anonymous letter on the pedestal.</p>
+        </div>
+      </div>
+
+      <div id="hud-top-right">
+        <button id="btn-notebook" class="hud-btn" title="Detective Notebook (N)">
+          <span class="btn-icon">📓</span> Notebook <kbd>N</kbd>
+        </button>
+        <button id="btn-board" class="hud-btn" title="Evidence Board (B)">
+          <span class="btn-icon">🕸️</span> Evidence Board <kbd>B</kbd>
+        </button>
+        <button id="btn-inventory" class="hud-btn" title="Inventory (I)">
+          <span class="btn-icon">🗝️</span> Inventory <kbd>I</kbd>
+        </button>
+        <button id="btn-pause" class="hud-btn" title="Pause (ESC)">
+          <span class="btn-icon">⏸</span> <kbd>ESC</kbd>
+        </button>
+      </div>
+
+      <div id="hud-bottom-left">
+        <div id="controls-hint">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>Shift</kbd> Run</span>
+          <span><kbd>Mouse</kbd> Look</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span><kbd>H</kbd> Controls</span>
+        </div>
+      </div>
+
+      <div id="toast-container"></div>
+    </div>
+
+    <!-- Cinematic Intro Screen -->
+    <div id="intro-screen" class="overlay-screen hidden">
+      <div class="intro-content">
+        <p class="intro-date">OCTOBER 14, 1926 — BLACKWOOD MANOR</p>
+        <p id="intro-narrative" class="intro-text"></p>
+        <button id="btn-skip-intro" class="btn-gold">Enter the Mansion</button>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="main-menu" class="overlay-screen">
+      <div class="menu-backdrop"></div>
+      <div class="menu-panel">
+        <div class="crest-divider">✦</div>
+        <h1 class="game-title">MYSTERY MANSION</h1>
+        <h2 class="game-subtitle">THE LOST SECRET</h2>
+        <p class="menu-tagline">Twenty years of silence. Ten sealed rooms. One buried truth.</p>
+        <div class="menu-buttons">
+          <button id="btn-new-game" class="btn-gold">New Investigation</button>
+          <button id="btn-continue-game" class="btn-secondary hidden">Continue Investigation</button>
+          <button id="btn-settings" class="btn-secondary">Settings</button>
+          <button id="btn-controls-menu" class="btn-secondary">Controls &amp; Tutorial</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu" class="overlay-screen hidden">
+      <div class="modal-card small-modal">
+        <h2>Investigation Paused</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn-gold">Resume</button>
+          <button id="btn-pause-settings" class="btn-secondary">Settings</button>
+          <button id="btn-pause-controls" class="btn-secondary">Controls</button>
+          <button id="btn-save-quit" class="btn-secondary">Save &amp; Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="overlay-screen hidden">
+      <div class="modal-card medium-modal">
+        <div class="modal-header">
+          <h2>Settings</h2>
+          <button class="close-modal" data-close="settings-modal">✕</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-row">
+            <label for="setting-master-vol">Master Volume</label>
+            <input type="range" id="setting-master-vol" min="0" max="1" step="0.05" value="0.7" />
+          </div>
+          <div class="setting-row">
+            <label for="setting-music-vol">Music Volume</label>
+            <input type="range" id="setting-music-vol" min="0" max="1" step="0.05" value="0.5" />
+          </div>
+          <div class="setting-row">
+            <label for="setting-sfx-vol">SFX Volume</label>
+            <input type="range" id="setting-sfx-vol" min="0" max="1" step="0.05" value="0.8" />
+          </div>
+          <div class="setting-row">
+            <label for="setting-sensitivity">Mouse Sensitivity</label>
+            <input type="range" id="setting-sensitivity" min="0.3" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="setting-row">
+            <label for="setting-quality">Graphics Quality</label>
+            <select id="setting-quality">
+              <option value="low">Performance (Low)</option>
+              <option value="medium" selected>Balanced (Medium)</option>
+              <option value="high">Cinematic (High)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-gold close-modal" data-close="settings-modal">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls / Tutorial Modal -->
+    <div id="controls-modal" class="overlay-screen hidden">
+      <div class="modal-card medium-modal">
+        <div class="modal-header">
+          <h2>Detective Field Manual</h2>
+          <button class="close-modal" data-close="controls-modal">✕</button>
+        </div>
+        <div class="tutorial-content">
+          <div class="tutorial-grid">
+            <div class="tut-item"><kbd>W A S D</kbd><span>Move through rooms &amp; corridors</span></div>
+            <div class="tut-item"><kbd>Shift</kbd><span>Hold to walk briskly / run</span></div>
+            <div class="tut-item"><kbd>Mouse</kbd><span>Look around (click screen to lock cursor)</span></div>
+            <div class="tut-item"><kbd>E</kbd><span>Examine clues, open doors, solve puzzles</span></div>
+            <div class="tut-item"><kbd>N</kbd><span>Open Detective Notebook</span></div>
+            <div class="tut-item"><kbd>B</kbd><span>Open Evidence Board (connect clues!)</span></div>
+            <div class="tut-item"><kbd>I</kbd><span>Open Inventory &amp; inspect items</span></div>
+            <div class="tut-item"><kbd>ESC</kbd><span>Pause / Unlock cursor</span></div>
+          </div>
+          <p class="tut-tip">
+            <strong>Investigation Tip:</strong> Collecting clues isn't enough. Open the <strong>Evidence Board (B)</strong> and link related clues together to unlock hidden deductions, combinations, and secret passages.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-gold close-modal" data-close="controls-modal">Understood</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detective Notebook Modal -->
+    <div id="notebook-modal" class="overlay-screen hidden">
+      <div class="modal-card large-modal notebook-theme">
+        <div class="modal-header">
+          <h2>Detective Notebook</h2>
+          <button class="close-modal" data-close="notebook-modal">✕</button>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="clues">Clues</button>
+          <button class="tab-btn" data-tab="documents">Documents &amp; Letters</button>
+          <button class="tab-btn" data-tab="photos">Photographs</button>
+          <button class="tab-btn" data-tab="progress">Investigation Progress</button>
+        </div>
+        <div id="notebook-body" class="split-body">
+          <div id="notebook-list" class="item-list"></div>
+          <div id="notebook-detail" class="item-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Evidence Board Modal -->
+    <div id="board-modal" class="overlay-screen hidden">
+      <div class="modal-card xlarge-modal board-theme">
+        <div class="modal-header">
+          <div>
+            <h2>Evidence Board</h2>
+            <p class="header-sub">Select 2 or 3 related clues and click "Connect Evidence" to uncover hidden deductions.</p>
+          </div>
+          <button class="close-modal" data-close="board-modal">✕</button>
+        </div>
+        <div id="board-workspace">
+          <svg id="board-threads"></svg>
+          <div id="board-cards"></div>
+        </div>
+        <div id="board-footer">
+          <div id="board-selection-info">Selected: 0 clues</div>
+          <div id="board-deductions-count">Deductions Unlocked: 0 / 4</div>
+          <div class="board-actions">
+            <button id="btn-clear-selection" class="btn-secondary">Clear Selection</button>
+            <button id="btn-connect-clues" class="btn-gold">Connect Evidence</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="inventory-modal" class="overlay-screen hidden">
+      <div class="modal-card large-modal">
+        <div class="modal-header">
+          <h2>Detective Inventory</h2>
+          <button class="close-modal" data-close="inventory-modal">✕</button>
+        </div>
+        <div class="split-body">
+          <div id="inventory-grid" class="inv-grid"></div>
+          <div id="inventory-detail" class="item-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Puzzle Modal -->
+    <div id="puzzle-modal" class="overlay-screen hidden">
+      <div class="modal-card medium-modal">
+        <div class="modal-header">
+          <h2 id="puzzle-title">Puzzle</h2>
+          <button class="close-modal" data-close="puzzle-modal">✕</button>
+        </div>
+        <p id="puzzle-desc" class="puzzle-description"></p>
+        <div id="puzzle-stage"></div>
+        <div id="puzzle-feedback" class="puzzle-feedback"></div>
+      </div>
+    </div>
+
+    <!-- Document / Clue Reader Modal -->
+    <div id="reader-modal" class="overlay-screen hidden">
+      <div class="modal-card medium-modal paper-theme">
+        <div class="modal-header">
+          <h2 id="reader-title">Document</h2>
+          <button class="close-modal" data-close="reader-modal">✕</button>
+        </div>
+        <div id="reader-content" class="reader-body"></div>
+        <div class="modal-footer">
+          <button class="btn-gold close-modal" data-close="reader-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="overlay-screen hidden">
+      <div class="modal-card small-modal">
+        <div class="modal-header">
+          <h2 id="confirm-title">Confirm</h2>
+          <button class="close-modal" data-close="confirm-modal">✕</button>
+        </div>
+        <p id="confirm-message" class="confirm-body"></p>
+        <div class="confirm-actions">
+          <button id="btn-confirm-cancel" class="btn-secondary">Cancel</button>
+          <button id="btn-confirm-ok" class="btn-gold">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Screen -->
+    <div id="ending-screen" class="overlay-screen hidden">
+      <div class="modal-card medium-modal ending-card">
+        <p class="ending-tag" id="ending-tag">CASE CLOSED</p>
+        <h2 id="ending-title">The Truth Ending</h2>
+        <p id="ending-text" class="ending-narrative"></p>
+        <div id="ending-stats" class="ending-stats"></div>
+        <div class="menu-buttons">
+          <button id="btn-ending-menu" class="btn-gold">Return to Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
